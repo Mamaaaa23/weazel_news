@@ -60,11 +60,39 @@ async def on_ready():
     except Exception as e:
         print("Impossible de définir le statut:", e)
 
-    # Validate tickets (remove mappings whose channels were deleted)
+    # Verify configured IDs and bot permissions
     guild = bot.get_guild(GUILD_ID)
+    if guild is None:
+        print(f"⚠️ Guild with ID {GUILD_ID} not found or bot is not in that guild")
+    else:
+        # Check category
+        category = guild.get_channel(CATEGORY_ID)
+        if category is None:
+            print(f"⚠️ Category with ID {CATEGORY_ID} not found in guild {guild.name} ({guild.id})")
+        elif not isinstance(category, discord.CategoryChannel):
+            print(f"⚠️ Channel with ID {CATEGORY_ID} is not a Category (found {type(category).__name__})")
+        else:
+            print(f"✅ Category found: {category.name} ({category.id})")
+
+        # Check staff role
+        role = guild.get_role(STAFF_ROLE_ID)
+        if role is None:
+            print(f"⚠️ Role with ID {STAFF_ROLE_ID} not found in guild {guild.name} ({guild.id})")
+        else:
+            print(f"✅ Staff role found: {role.name} ({role.id})")
+
+        # Check bot member and important permissions
+        bot_member = guild.get_member(bot.user.id) or guild.me
+        if bot_member is None:
+            print(f"⚠️ Could not fetch bot member in guild {guild.name}")
+        else:
+            perms = bot_member.guild_permissions
+            print(f"🔐 Bot permissions: manage_channels={perms.manage_channels}, manage_messages={perms.manage_messages}, send_messages={perms.send_messages}")
+
+    # Validate tickets (remove mappings whose channels were deleted)
     changed = False
     for user_id, channel_id in list(tickets.items()):
-        if guild.get_channel(channel_id) is None:
+        if guild is None or guild.get_channel(channel_id) is None:
             print(f"Ticket stale supprimé pour user {user_id} (channel {channel_id} manquant)")
             del tickets[user_id]
             changed = True
